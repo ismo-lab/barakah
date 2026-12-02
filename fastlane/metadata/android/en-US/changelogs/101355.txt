@@ -1,0 +1,1 @@
+Enabled R8 for release builds to shrink and optimise the APK.
