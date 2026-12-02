@@ -1,21 +1,13 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# R8 keeps what the app reaches by direct reference. These rules cover the few places that reach
+# code or state by name at runtime, which R8 cannot see.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Room resolves the generated <Database>_Impl class from the @Database class at runtime.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Room entities and DAOs are referenced from the generated implementation and the schema.
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# The chosen calculation method is stored in preferences by enum constant name and read back with
+# valueOf(), so those names have to survive shrinking.
+-keepclassmembers enum dev.barakah.app.util.PrayerCalculator$CalculationMethod { *; }
