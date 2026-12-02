@@ -42,14 +42,18 @@ Repo: https://github.com/ismo-lab/barakah.git
 Binaries: https://github.com/ismo-lab/barakah/releases/download/v%v/Barakah-v%v.apk
 
 Builds:
-  - versionName: 1.0.0.1344
-    versionCode: 101344
-    commit: 49f1772fa9baecab0e76b5c990ea4644e4b094fe
+  - versionName: 1.1.7
+    versionCode: 101355
+    commit: b0d82fb738459729fead5292bb187a26248bef31
     subdir: app
     # This list is Gradle flavors, not tasks. fdroidserver appends "Release" and runs
     # assembleRelease itself; naming the task here would ask for assembleAssembleReleaseRelease.
     gradle:
       - yes
+    # The city catalog ships gzipped; the scanner cannot look inside it, and it is
+    # redistributable (see the GeoNames entry in README.md).
+    scanignore:
+      - app/src/main/assets/cities500.sqlite.tgz
     gradleprops:
       # fdroidserver re-signs the APK with the key in AllowedAPKSigningKeys, so the build must
       # not try to sign with this project's keystore (or generate a throwaway one first).
@@ -59,7 +63,7 @@ AllowedAPKSigningKeys: c506110a0f08c720f1d19ef8b3db765f9805d3b6c568e7cb5d45ce075
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-UpdateCheckName: v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+
+UpdateCheckName: v[0-9]+\.[0-9]+\.[0-9]+
 UpdateCheckData: app/version.properties|VERSION_CODE=(\d+)|.|VERSION_NAME=([0-9.]+)
-CurrentVersion: 1.0.0.1344
-CurrentVersionCode: 101344
+CurrentVersion: 1.1.7
+CurrentVersionCode: 101355
