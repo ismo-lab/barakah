@@ -117,7 +117,7 @@ fun QuranScreen(
     // Filter surahs list
     val filteredSurahs = remember(searchQuery, activeFilterTab, bookmarks, allSurahs) {
         allSurahs.filter { surah ->
-            val matchesQuery = surah.name.contains(searchQuery, ignoreCase = true) ||
+            val matchesQuery = surahNameMatches(surah.name, searchQuery) ||
                     surah.translation.contains(searchQuery, ignoreCase = true) ||
                     surah.arabic.contains(searchQuery) ||
                     surah.id.toString() == searchQuery
@@ -1096,4 +1096,15 @@ private fun ReaderPlaceholder(
             )
         }
     }
+}
+
+/**
+ * Surah names contain hyphens and spaces ("Ya-Sin", "Al-Fatihah"). Compare on letters and digits
+ * alone so "Yasin", "Ya Sin" and "ya-sin" all find the same surah. Arabic diacritics drop out too.
+ */
+internal fun surahNameMatches(name: String, query: String): Boolean {
+    if (name.contains(query, ignoreCase = true)) return true
+    val normalizedQuery = query.filter { it.isLetterOrDigit() }
+    if (normalizedQuery.isEmpty()) return false
+    return name.filter { it.isLetterOrDigit() }.contains(normalizedQuery, ignoreCase = true)
 }
