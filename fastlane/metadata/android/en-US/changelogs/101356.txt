@@ -1,0 +1,1 @@
+Surah search now ignores hyphens and spaces, so "Yasin" finds Ya-Sin.
