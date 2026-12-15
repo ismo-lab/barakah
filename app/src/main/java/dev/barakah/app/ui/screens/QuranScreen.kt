@@ -7,14 +7,16 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,14 +37,22 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.barakah.app.data.MushafPage
 import dev.barakah.app.data.QuranData
 import dev.barakah.app.data.ReligiousTextLanguages
 import dev.barakah.app.data.UiLanguages
@@ -53,6 +64,7 @@ import dev.barakah.app.ui.currentWindowWidth
 import dev.barakah.app.ui.theme.quranFontFamilyFor
 import dev.barakah.app.ui.theme.quranLineHeightFor
 import dev.barakah.app.util.localize
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 private data class TafseerDialogState(
@@ -98,6 +110,7 @@ fun QuranScreen(
     val englishFontSize by viewModel.englishFontSize.collectAsStateWithLifecycle()
     val quranFont by viewModel.quranFont.collectAsStateWithLifecycle()
     val quranShowArabic by viewModel.quranShowArabic.collectAsStateWithLifecycle()
+    val quranPageMode by viewModel.quranPageMode.collectAsStateWithLifecycle()
     // Only Quran text uses the selected face; the surrounding UI keeps the system font.
     val quranFontFamily = quranFontFamilyFor(quranFont)
     val quranLineHeight = quranLineHeightFor(quranFont)
@@ -547,16 +560,19 @@ fun QuranScreen(
             // DETAIL ACTIVE READING VIEW
             val context = androidx.compose.ui.platform.LocalContext.current
             var surahWithVerses by remember(currentSurah.id) { mutableStateOf(currentSurah) }
+            var surahPages by remember(currentSurah.id) { mutableStateOf<List<MushafPage>>(emptyList()) }
             var translationFallback by remember(currentSurah.id, quranTranslationLanguage) {
                 mutableStateOf(false)
             }
 
             LaunchedEffect(currentSurah.id, quranTranslationLanguage) {
                 val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    QuranData.loadVersesForSurah(context, currentSurah.id, quranTranslationLanguage)
+                    val loaded = QuranData.loadVersesForSurah(context, currentSurah.id, quranTranslationLanguage)
+                    loaded to QuranData.loadPagesForSurah(context, currentSurah.id, loaded.verses)
                 }
-                surahWithVerses = currentSurah.copy(versesList = result.verses)
-                translationFallback = result.usedEnglishFallback
+                surahWithVerses = currentSurah.copy(versesList = result.first.verses)
+                surahPages = result.second
+                translationFallback = result.first.usedEnglishFallback
             }
             
             val surah = surahWithVerses
@@ -633,6 +649,39 @@ fun QuranScreen(
                     }
                 }
 
+                // Reader layout toggle: vertical verse cards or horizontal Madani mushaf pages.
+                ReaderModeToggle(
+                    pageMode = quranPageMode,
+                    isAr = isAr,
+                    onSelect = viewModel::setQuranPageMode
+                )
+
+                if (quranPageMode) {
+                    if (surahPages.isNotEmpty()) {
+                        key(surah.id) {
+                            MushafPager(
+                                surah = surah,
+                                pages = surahPages,
+                                lastReadAyah = lastReadingState
+                                    ?.takeIf { it.surahId == surah.id }
+                                    ?.ayahNumber,
+                                arabicFontSize = arabicFontSize,
+                                quranFontFamily = quranFontFamily,
+                                quranLineHeight = quranLineHeight,
+                                isAr = isAr,
+                                useWesternNumbersInArabic = useWesternNumbersInArabic,
+                                onPageSettled = { page ->
+                                    page.verses.firstOrNull()?.let { verse ->
+                                        viewModel.saveLastReading(surah.id, verse.index, surah.arabic)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
+                    }
+                } else {
                 // 3. VERSES LIST READER
                 if (quranTranslationLanguage.isNotEmpty()) {
                     val translationSource = ReligiousTextLanguages
@@ -797,6 +846,7 @@ fun QuranScreen(
                             }
                         }
                     }
+                }
                 }
             }
     }
@@ -1050,6 +1100,203 @@ fun QuranScreen(
             },
             confirmButton = { TextButton(onClick = { showReaderSettings = false }) { Text(UiStrings.of("Done")) } }
         )
+    }
+}
+
+@Composable
+private fun ReaderModeToggle(
+    pageMode: Boolean,
+    isAr: Boolean,
+    onSelect: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(3.dp)
+    ) {
+        val options = listOf(
+            false to (if (isAr) "عرض الآيات" else "Verse view"),
+            true to (if (isAr) "صفحات المصحف" else "Page view")
+        )
+        options.forEach { (value, label) ->
+            val selected = pageMode == value
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { onSelect(value) }
+                    .padding(vertical = 8.dp)
+                    .testTag(if (value) "quran_reader_mode_page" else "quran_reader_mode_verse"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+/** Horizontal, right-to-left paged Madani mushaf view for one surah. */
+@Composable
+private fun MushafPager(
+    surah: Surah,
+    pages: List<MushafPage>,
+    lastReadAyah: Int?,
+    arabicFontSize: Float,
+    quranFontFamily: FontFamily,
+    quranLineHeight: Float,
+    isAr: Boolean,
+    useWesternNumbersInArabic: Boolean,
+    onPageSettled: (MushafPage) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val initialPage = remember(pages, lastReadAyah) {
+        if (lastReadAyah == null) {
+            0
+        } else {
+            pages.indexOfFirst { page -> page.verses.any { it.index == lastReadAyah } }
+                .coerceAtLeast(0)
+        }
+    }
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { pages.size }
+    )
+    LaunchedEffect(pagerState, pages) {
+        snapshotFlow { pagerState.settledPage }.collect { index ->
+            pages.getOrNull(index)?.let(onPageSettled)
+        }
+    }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = modifier,
+            pageSpacing = 12.dp,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            beyondViewportPageCount = 1
+        ) { index ->
+            val page = pages[index]
+            val pageLabel = if (isAr) {
+                "صفحة ${page.pageNumber.toString().localize(isAr, useWesternNumbersInArabic)}"
+            } else {
+                "Page ${page.pageNumber}"
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 8.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                        RoundedCornerShape(12.dp)
+                    )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isAr) surah.arabic else surah.name,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = pageLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    if (index == 0 && surah.id != 1 && surah.id != 9) {
+                        Text(
+                            text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                            style = TextStyle(
+                                fontSize = (arabicFontSize + 2).sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                fontFamily = quranFontFamily,
+                                color = MaterialTheme.colorScheme.primary,
+                                lineHeight = ((arabicFontSize + 2) * quranLineHeight).sp
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
+                    Text(
+                        text = buildMushafPageText(
+                            verses = page.verses,
+                            isAr = isAr,
+                            useWesternNumbersInArabic = useWesternNumbersInArabic,
+                            arabicFontSize = arabicFontSize,
+                            markerColor = MaterialTheme.colorScheme.primary
+                        ),
+                        style = TextStyle(
+                            fontSize = arabicFontSize.sp,
+                            fontFamily = quranFontFamily,
+                            textDirection = TextDirection.Rtl,
+                            lineHeight = (arabicFontSize * quranLineHeight).sp,
+                            textAlign = TextAlign.Justify
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("mushaf_page_text_${page.pageNumber}")
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun buildMushafPageText(
+    verses: List<dev.barakah.app.data.Verse>,
+    isAr: Boolean,
+    useWesternNumbersInArabic: Boolean,
+    arabicFontSize: Float,
+    markerColor: Color
+): AnnotatedString = buildAnnotatedString {
+    verses.forEach { verse ->
+        append(verse.arabic)
+        append(" ")
+        val number = verse.index.toString().localize(isAr, useWesternNumbersInArabic)
+        withStyle(
+            SpanStyle(
+                color = markerColor,
+                fontSize = (arabicFontSize * 0.62f).sp,
+                fontWeight = FontWeight.Bold
+            )
+        ) {
+            append("﴿$number﴾")
+        }
+        append(" ")
     }
 }
 

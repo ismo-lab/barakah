@@ -37,6 +37,19 @@ data class Surah(
     val versesList: List<Verse> = emptyList()
 )
 
+/** One Madani mushaf page's slice of a surah, with the ayah numbers it starts and ends on. */
+data class PageSpan(
+    val page: Int,
+    val startAyah: Int,
+    val endAyah: Int
+)
+
+/** The verses of one surah that fall on a single Madani mushaf page. */
+data class MushafPage(
+    val pageNumber: Int,
+    val verses: List<Verse>
+)
+
 object QuranData {
     var surahs: List<Surah> = listOf()
     
@@ -426,5 +439,74 @@ object QuranData {
             android.util.Log.d("QuranData", "No $language tafsir for surah $surahId")
         }
         return map
+    }
+
+    @Volatile
+    private var pageSpansBySurah: List<List<PageSpan>> = emptyList()
+
+    /**
+     * Reads the bundled Madani mushaf page boundaries (verse-to-page mapping only) once.
+     * Blocking: call it from a background dispatcher.
+     */
+    private fun loadPageSpans(context: Context): List<List<PageSpan>> {
+        pageSpansBySurah.let { if (it.isNotEmpty()) return it }
+        synchronized(this) {
+            if (pageSpansBySurah.isNotEmpty()) return pageSpansBySurah
+            val parsed = mutableListOf<List<PageSpan>>()
+            try {
+                context.assets.open("quran/pages.json").use { input ->
+                    val reader = android.util.JsonReader(input.bufferedReader())
+                    reader.beginObject()
+                    while (reader.hasNext()) {
+                        if (reader.nextName() == "surahs") {
+                            reader.beginArray()
+                            while (reader.hasNext()) {
+                                val spans = mutableListOf<PageSpan>()
+                                reader.beginArray()
+                                while (reader.hasNext()) {
+                                    reader.beginArray()
+                                    val page = reader.nextInt()
+                                    val start = reader.nextInt()
+                                    val end = reader.nextInt()
+                                    reader.endArray()
+                                    spans.add(PageSpan(page, start, end))
+                                }
+                                reader.endArray()
+                                parsed.add(spans)
+                            }
+                            reader.endArray()
+                        } else {
+                            reader.skipValue()
+                        }
+                    }
+                    reader.endObject()
+                    try { reader.close() } catch (ignored: Exception) {}
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("QuranData", "Error loading Quran page boundaries: ${e.message}", e)
+            }
+            pageSpansBySurah = parsed
+            return parsed
+        }
+    }
+
+    /** Splits [verses] into pages using the stored spans; falls back to one page if data is missing. */
+    internal fun pagesFromSpans(verses: List<Verse>, spans: List<PageSpan>): List<MushafPage> {
+        if (verses.isEmpty()) return emptyList()
+        val byIndex = verses.associateBy { it.index }
+        val pages = spans.mapNotNull { span ->
+            val pageVerses = (span.startAyah..span.endAyah).mapNotNull { byIndex[it] }
+            if (pageVerses.isEmpty()) null else MushafPage(span.page, pageVerses)
+        }
+        return pages.ifEmpty { listOf(MushafPage(1, verses)) }
+    }
+
+    /**
+     * Groups [verses] into the surah's Madani mushaf pages. Blocking: call it off the main thread.
+     * A surah's pages are returned in mushaf order, each containing only that surah's verses.
+     */
+    fun loadPagesForSurah(context: Context, surahId: Int, verses: List<Verse>): List<MushafPage> {
+        val spans = loadPageSpans(context).getOrNull(surahId - 1).orEmpty()
+        return pagesFromSpans(verses, spans)
     }
 }
