@@ -246,11 +246,13 @@ fun MainNavigationContainer(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val showSettingsDialog by viewModel.showSettingsDialog.collectAsStateWithLifecycle()
+    val quranFullscreen by viewModel.quranFullscreen.collectAsStateWithLifecycle()
+    val hideChromeForFullscreen = quranFullscreen && currentDestination?.route == "quran"
 
     // Settings replaces the rail with the bottom bar: it is an overlay that applies its own insets.
     // Others used to do the same, which left it on a bottom bar in a wide window while every other
     // screen had the rail. It is an ordinary screen, so it keeps the rail.
-    val showNavigationRail = windowWidth.showsNavigationRail && !showSettingsDialog
+    val showNavigationRail = windowWidth.showsNavigationRail && !showSettingsDialog && !hideChromeForFullscreen
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -265,7 +267,7 @@ fun MainNavigationContainer(
             WindowInsets.safeDrawing
         },
         bottomBar = {
-            if (!showNavigationRail) {
+            if (!showNavigationRail && !hideChromeForFullscreen) {
                 NavigationBar(
                     modifier = Modifier.testTag("bottom_nav_bar")
                 ) {
