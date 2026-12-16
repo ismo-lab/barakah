@@ -1357,20 +1357,11 @@ private fun MushafPager(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = pageLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    if (divisionLabel != null) {
-                                        Text(
-                                            text = divisionLabel,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = if (divisionLabel != null) "$divisionLabel · $pageLabel" else pageLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                                 if (fullscreen) {
                                     IconButton(
                                         onClick = onToggleFullscreen,
