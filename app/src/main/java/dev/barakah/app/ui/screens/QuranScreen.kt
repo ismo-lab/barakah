@@ -1191,10 +1191,10 @@ private fun ReaderModeToggle(
 private const val MUSHAF_PAGE_TRANSLATION_LINE_HEIGHT = 1.25f
 private const val MUSHAF_PAGE_BISMILLAH_SP = 22f
 
-// Phone baseline and gentle cap: larger screens may grow a little, never proportionally to area,
-// so tablets stay readable without ballooning; small screens auto-fit below the cap.
-private const val MUSHAF_PAGE_BASE_FONT_SP = 30f
-private const val MUSHAF_PAGE_TABLET_MAX_SCALE = 1.5f
+// Phone cap high enough for sparse opening pages (e.g. Baqarah page 2) to fill; larger screens
+// grow at most 25% so tablets stay readable without ballooning; small screens auto-fit below it.
+private const val MUSHAF_PAGE_PHONE_MAX_FONT_SP = 40f
+private const val MUSHAF_PAGE_TABLET_MAX_SCALE = 1.25f
 
 /**
  * Horizontal, right-to-left paged Madani mushaf view for one surah.
@@ -1246,7 +1246,7 @@ private fun MushafPager(
         val heightDp = constraints.maxHeight / density.density
         val screenScale = sqrt((widthDp * heightDp) / (360f * 640f))
             .coerceIn(1f, MUSHAF_PAGE_TABLET_MAX_SCALE)
-        val maxFontSize = MUSHAF_PAGE_BASE_FONT_SP * screenScale
+        val maxFontSize = MUSHAF_PAGE_PHONE_MAX_FONT_SP * screenScale
         val bismillahFontSize = MUSHAF_PAGE_BISMILLAH_SP * screenScale
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
