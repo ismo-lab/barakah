@@ -1190,6 +1190,10 @@ private fun ReaderModeToggle(
 private const val MUSHAF_PAGE_TRANSLATION_LINE_HEIGHT = 1.25f
 private const val MUSHAF_PAGE_BISMILLAH_SP = 22f
 
+// Fixed ceiling so bigger screens (tablets, landscape) don't inflate page text; small screens
+// still auto-fit below it.
+private const val MUSHAF_PAGE_MAX_FONT_SP = 30f
+
 /**
  * Horizontal, right-to-left paged Madani mushaf view for one surah.
  * Each page maximizes its font size to fill the available page box without clipping or scrolling,
@@ -1443,7 +1447,7 @@ private fun AutoFitMushafPageText(
                     return layout.size.width <= maxWidthPx && layout.size.height <= maxHeightPx - 2
                 }
                 var low = 5f
-                var high = 96f
+                var high = MUSHAF_PAGE_MAX_FONT_SP
                 if (fits(low)) {
                     repeat(16) {
                         val mid = (low + high) / 2f
