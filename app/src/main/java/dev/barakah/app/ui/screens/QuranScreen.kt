@@ -705,7 +705,8 @@ fun QuranScreen(
                                 quranLineHeight = quranLineHeight,
                                 isAr = isAr,
                                 useWesternNumbersInArabic = useWesternNumbersInArabic,
-                                showArabic = quranShowArabic || quranTranslationLanguage.isEmpty(),
+                                // Page view shows one language at a time: selected translation, or Arabic.
+                                showArabic = quranTranslationLanguage.isEmpty(),
                                 translationLanguage = quranTranslationLanguage,
                                 fullscreen = quranFullscreen,
                                 onToggleFullscreen = {
@@ -1190,6 +1191,7 @@ private fun ReaderModeToggle(
 
 private const val MUSHAF_PAGE_MAX_ARABIC_SP = 26f
 private const val MUSHAF_PAGE_MAX_TRANSLATION_SP = 16f
+private const val MUSHAF_PAGE_MAX_TRANSLATION_ONLY_SP = 22f
 
 /**
  * Horizontal, right-to-left paged Madani mushaf view for one surah.
@@ -1455,7 +1457,11 @@ private fun fitMushafPageText(
     hasBismillah: Boolean
 ): Pair<Float, Float> {
     val maxArabic = if (showArabic) MUSHAF_PAGE_MAX_ARABIC_SP else 0f
-    val maxTranslation = if (showTranslation) MUSHAF_PAGE_MAX_TRANSLATION_SP else 0f
+    val maxTranslation = if (showTranslation) {
+        if (showArabic) MUSHAF_PAGE_MAX_TRANSLATION_SP else MUSHAF_PAGE_MAX_TRANSLATION_ONLY_SP
+    } else {
+        0f
+    }
     if (maxWidthPx <= 0 || maxHeightPx <= 0 || (maxArabic == 0f && maxTranslation == 0f)) {
         return maxArabic to maxTranslation
     }
@@ -1506,7 +1512,7 @@ private fun fitMushafPageText(
             }
         }
         if (showTranslation) {
-            val size = MUSHAF_PAGE_MAX_TRANSLATION_SP * scale
+            val size = maxTranslation * scale
             val text = buildMushafTranslationText(
                 verses = worstTranslationPage?.verses.orEmpty(),
                 isAr = isAr,
@@ -1541,7 +1547,7 @@ private fun fitMushafPageText(
         low
     }
     return (if (showArabic) MUSHAF_PAGE_MAX_ARABIC_SP * scale else 0f) to
-        (if (showTranslation) MUSHAF_PAGE_MAX_TRANSLATION_SP * scale else 0f)
+        (if (showTranslation) maxTranslation * scale else 0f)
 }
 
 private fun buildMushafPageText(
