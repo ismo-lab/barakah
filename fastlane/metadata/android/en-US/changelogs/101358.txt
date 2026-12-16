@@ -1,1 +1,4 @@
-Quran reader now shows juz and hizb in both page view and verse view.
+What's new in Barakah 1.2.0:
+- Quran page view now shows the juz and hizb on every page.
+- Quran verse view shows the current juz and hizb in the reader header and updates as you scroll.
+- Page view header metadata (juz, hizb and page number) now fits on one line.
