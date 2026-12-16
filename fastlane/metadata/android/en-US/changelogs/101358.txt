@@ -1,0 +1,1 @@
+Quran reader now shows juz and hizb in both page view and verse view.
