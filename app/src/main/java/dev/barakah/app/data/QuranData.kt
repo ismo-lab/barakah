@@ -50,6 +50,13 @@ data class MushafPage(
     val verses: List<Verse>
 )
 
+/** Juz and hizb containing [startAyah] and every following ayah until the next entry. */
+data class VerseDivision(
+    val startAyah: Int,
+    val juz: Int,
+    val hizb: Int
+)
+
 object QuranData {
     var surahs: List<Surah> = listOf()
     
@@ -509,4 +516,54 @@ object QuranData {
         val spans = loadPageSpans(context).getOrNull(surahId - 1).orEmpty()
         return pagesFromSpans(verses, spans)
     }
+
+    @Volatile
+    private var divisionsBySurah: List<List<VerseDivision>> = emptyList()
+
+    /** Reads juz/hizb transition points per surah once. Blocking: call off the main thread. */
+    private fun loadDivisions(context: Context): List<List<VerseDivision>> {
+        divisionsBySurah.let { if (it.isNotEmpty()) return it }
+        synchronized(this) {
+            if (divisionsBySurah.isNotEmpty()) return divisionsBySurah
+            val parsed = mutableListOf<List<VerseDivision>>()
+            try {
+                context.assets.open("quran/divisions.json").use { input ->
+                    val reader = android.util.JsonReader(input.bufferedReader())
+                    reader.beginObject()
+                    while (reader.hasNext()) {
+                        if (reader.nextName() == "surahs") {
+                            reader.beginArray()
+                            while (reader.hasNext()) {
+                                val divisions = mutableListOf<VerseDivision>()
+                                reader.beginArray()
+                                while (reader.hasNext()) {
+                                    reader.beginArray()
+                                    val start = reader.nextInt()
+                                    val juz = reader.nextInt()
+                                    val hizb = reader.nextInt()
+                                    reader.endArray()
+                                    divisions.add(VerseDivision(start, juz, hizb))
+                                }
+                                reader.endArray()
+                                parsed.add(divisions)
+                            }
+                            reader.endArray()
+                        } else {
+                            reader.skipValue()
+                        }
+                    }
+                    reader.endObject()
+                    try { reader.close() } catch (ignored: Exception) {}
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("QuranData", "Error loading Quran divisions: ${e.message}", e)
+            }
+            divisionsBySurah = parsed
+            return parsed
+        }
+    }
+
+    /** Juz/hizb transition points for one surah, ordered by [VerseDivision.startAyah]. */
+    fun loadDivisionsForSurah(context: Context, surahId: Int): List<VerseDivision> =
+        loadDivisions(context).getOrNull(surahId - 1).orEmpty()
 }

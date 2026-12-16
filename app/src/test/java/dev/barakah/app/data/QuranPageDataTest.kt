@@ -76,6 +76,41 @@ class QuranPageDataTest {
     }
 
     @Test
+    fun `bundled juz and hizb divisions cover every surah`() {
+        val metaJson = app.assets.open("quran/metadata.json").bufferedReader().use { it.readText() }
+        val metadata = org.json.JSONArray(metaJson)
+        for (i in 0 until metadata.length()) {
+            val entry = metadata.getJSONObject(i)
+            val surahId = entry.getInt("id")
+            val verseCount = entry.getInt("versesCount")
+            val divisions = QuranData.loadDivisionsForSurah(app, surahId)
+            assertTrue("surah $surahId has no divisions", divisions.isNotEmpty())
+            assertEquals("surah $surahId starts at ayah 1", 1, divisions.first().startAyah)
+            var previousAyah = 0
+            var previousJuz = 0
+            var previousHizb = 0
+            for (division in divisions) {
+                assertTrue("surah $surahId ayah order", division.startAyah > previousAyah)
+                assertTrue("surah $surahId juz order", division.juz >= previousJuz)
+                assertTrue("surah $surahId hizb order", division.hizb >= previousHizb)
+                assertTrue("surah $surahId juz range", division.juz in 1..30)
+                assertTrue("surah $surahId hizb range", division.hizb in 1..60)
+                previousAyah = division.startAyah
+                previousJuz = division.juz
+                previousHizb = division.hizb
+            }
+            assertTrue("surah $surahId ayah exists", divisions.last().startAyah <= verseCount)
+        }
+
+        assertEquals(listOf(VerseDivision(1, 1, 1)), QuranData.loadDivisionsForSurah(app, 1))
+        val baqarah = QuranData.loadDivisionsForSurah(app, 2)
+        assertEquals(VerseDivision(1, 1, 1), baqarah.first())
+        assertEquals(VerseDivision(75, 1, 2), baqarah[1])
+        assertEquals(VerseDivision(142, 2, 3), baqarah[2])
+        assertEquals(VerseDivision(253, 3, 5), baqarah.last())
+    }
+
+    @Test
     fun `missing page data falls back to one page`() {
         val verses = QuranData.loadVersesForSurah(app, 1)
         val fallback = QuranData.pagesFromSpans(verses, emptyList())
