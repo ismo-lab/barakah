@@ -69,6 +69,7 @@ import dev.barakah.app.ui.theme.quranLineHeightFor
 import dev.barakah.app.util.localize
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 
 private data class TafseerDialogState(
     val surahId: Int,
@@ -1190,9 +1191,10 @@ private fun ReaderModeToggle(
 private const val MUSHAF_PAGE_TRANSLATION_LINE_HEIGHT = 1.25f
 private const val MUSHAF_PAGE_BISMILLAH_SP = 22f
 
-// Fixed ceiling so bigger screens (tablets, landscape) don't inflate page text; small screens
-// still auto-fit below it.
-private const val MUSHAF_PAGE_MAX_FONT_SP = 30f
+// Phone baseline and gentle cap: larger screens may grow a little, never proportionally to area,
+// so tablets stay readable without ballooning; small screens auto-fit below the cap.
+private const val MUSHAF_PAGE_BASE_FONT_SP = 30f
+private const val MUSHAF_PAGE_TABLET_MAX_SCALE = 1.5f
 
 /**
  * Horizontal, right-to-left paged Madani mushaf view for one surah.
@@ -1237,8 +1239,16 @@ private fun MushafPager(
     val translationRtl = UiLanguages.isRtl(translationLanguage)
     val markerColor = MaterialTheme.colorScheme.primary
     val hasBismillah = surah.id != 1 && surah.id != 9
+    val density = LocalDensity.current
 
-    Box(modifier = modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val widthDp = constraints.maxWidth / density.density
+        val heightDp = constraints.maxHeight / density.density
+        val screenScale = sqrt((widthDp * heightDp) / (360f * 640f))
+            .coerceIn(1f, MUSHAF_PAGE_TABLET_MAX_SCALE)
+        val maxFontSize = MUSHAF_PAGE_BASE_FONT_SP * screenScale
+        val bismillahFontSize = MUSHAF_PAGE_BISMILLAH_SP * screenScale
+
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             HorizontalPager(
                 state = pagerState,
@@ -1319,12 +1329,12 @@ private fun MushafPager(
                             Text(
                                 text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
                                 style = TextStyle(
-                                    fontSize = MUSHAF_PAGE_BISMILLAH_SP.sp,
+                                    fontSize = bismillahFontSize.sp,
                                     fontWeight = FontWeight.Bold,
                                     textAlign = TextAlign.Center,
                                     fontFamily = quranFontFamily,
                                     color = MaterialTheme.colorScheme.primary,
-                                    lineHeight = (MUSHAF_PAGE_BISMILLAH_SP * quranLineHeight).sp
+                                    lineHeight = (bismillahFontSize * quranLineHeight).sp
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -1340,6 +1350,7 @@ private fun MushafPager(
                                 quranFontFamily = quranFontFamily,
                                 quranLineHeight = quranLineHeight,
                                 markerColor = markerColor,
+                                maxFontSize = maxFontSize,
                                 testTag = "mushaf_page_text_${page.pageNumber}",
                                 modifier = Modifier
                                     .weight(1f)
@@ -1355,6 +1366,7 @@ private fun MushafPager(
                                 quranFontFamily = quranFontFamily,
                                 quranLineHeight = quranLineHeight,
                                 markerColor = markerColor,
+                                maxFontSize = maxFontSize,
                                 testTag = "mushaf_page_translation_${page.pageNumber}",
                                 modifier = Modifier
                                     .weight(1f)
@@ -1382,6 +1394,7 @@ private fun AutoFitMushafPageText(
     quranFontFamily: FontFamily,
     quranLineHeight: Float,
     markerColor: Color,
+    maxFontSize: Float,
     testTag: String,
     modifier: Modifier = Modifier
 ) {
@@ -1431,7 +1444,8 @@ private fun AutoFitMushafPageText(
         val maxHeightPx = constraints.maxHeight
         val fittedSize = remember(
             verses, isAr, useWesternNumbersInArabic, isTranslation, translationRtl,
-            quranFontFamily, quranLineHeight, markerColor, maxWidthPx, maxHeightPx, density
+            quranFontFamily, quranLineHeight, markerColor, maxFontSize,
+            maxWidthPx, maxHeightPx, density
         ) {
             if (maxWidthPx <= 0 || maxHeightPx <= 0) {
                 if (isTranslation) 16f else 24f
@@ -1447,7 +1461,7 @@ private fun AutoFitMushafPageText(
                     return layout.size.width <= maxWidthPx && layout.size.height <= maxHeightPx - 2
                 }
                 var low = 5f
-                var high = MUSHAF_PAGE_MAX_FONT_SP
+                var high = maxFontSize
                 if (fits(low)) {
                     repeat(16) {
                         val mid = (low + high) / 2f
