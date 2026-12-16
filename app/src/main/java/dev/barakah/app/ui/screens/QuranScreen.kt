@@ -7,14 +7,16 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,14 +37,25 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.barakah.app.data.MushafPage
 import dev.barakah.app.data.QuranData
 import dev.barakah.app.data.ReligiousTextLanguages
 import dev.barakah.app.data.UiLanguages
@@ -53,7 +67,9 @@ import dev.barakah.app.ui.currentWindowWidth
 import dev.barakah.app.ui.theme.quranFontFamilyFor
 import dev.barakah.app.ui.theme.quranLineHeightFor
 import dev.barakah.app.util.localize
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 
 private data class TafseerDialogState(
     val surahId: Int,
@@ -84,11 +100,16 @@ fun QuranScreen(
     
     // Dialog for individual verse Tafseer
     var showVerseTafseerDialog by remember { mutableStateOf<TafseerDialogState?>(null) }
-    
-    BackHandler(enabled = selectedSurahForReading != null) {
-        selectedSurahId = null
+    val quranFullscreen by viewModel.quranFullscreen.collectAsStateWithLifecycle()
+
+    BackHandler(enabled = quranFullscreen || selectedSurahForReading != null) {
+        if (quranFullscreen) {
+            viewModel.setQuranFullscreen(false)
+        } else {
+            selectedSurahId = null
+        }
     }
-    
+
     // Resume state
     val lastReadingState by viewModel.lastReadingState.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -98,6 +119,7 @@ fun QuranScreen(
     val englishFontSize by viewModel.englishFontSize.collectAsStateWithLifecycle()
     val quranFont by viewModel.quranFont.collectAsStateWithLifecycle()
     val quranShowArabic by viewModel.quranShowArabic.collectAsStateWithLifecycle()
+    val quranPageMode by viewModel.quranPageMode.collectAsStateWithLifecycle()
     // Only Quran text uses the selected face; the surrounding UI keeps the system font.
     val quranFontFamily = quranFontFamilyFor(quranFont)
     val quranLineHeight = quranLineHeightFor(quranFont)
@@ -547,16 +569,19 @@ fun QuranScreen(
             // DETAIL ACTIVE READING VIEW
             val context = androidx.compose.ui.platform.LocalContext.current
             var surahWithVerses by remember(currentSurah.id) { mutableStateOf(currentSurah) }
+            var surahPages by remember(currentSurah.id) { mutableStateOf<List<MushafPage>>(emptyList()) }
             var translationFallback by remember(currentSurah.id, quranTranslationLanguage) {
                 mutableStateOf(false)
             }
 
             LaunchedEffect(currentSurah.id, quranTranslationLanguage) {
                 val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    QuranData.loadVersesForSurah(context, currentSurah.id, quranTranslationLanguage)
+                    val loaded = QuranData.loadVersesForSurah(context, currentSurah.id, quranTranslationLanguage)
+                    loaded to QuranData.loadPagesForSurah(context, currentSurah.id, loaded.verses)
                 }
-                surahWithVerses = currentSurah.copy(versesList = result.verses)
-                translationFallback = result.usedEnglishFallback
+                surahWithVerses = currentSurah.copy(versesList = result.first.verses)
+                surahPages = result.second
+                translationFallback = result.first.usedEnglishFallback
             }
             
             val surah = surahWithVerses
@@ -585,6 +610,7 @@ fun QuranScreen(
                     .background(MaterialTheme.colorScheme.background),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                if (!quranFullscreen) {
                 // 1. TOP HEADER Reading Actions
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
@@ -630,9 +656,73 @@ fun QuranScreen(
                                 tint = if (isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        if (quranPageMode) {
+                            IconButton(
+                                onClick = { viewModel.setQuranFullscreen(true) },
+                                modifier = Modifier.testTag("mushaf_fullscreen_toggle")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Fullscreen,
+                                    contentDescription = if (isAr) "وضع ملء الشاشة" else UiStrings.of("Full screen")
+                                )
+                            }
+                        }
                     }
                 }
 
+                // Reader layout toggle: vertical verse cards or horizontal Madani mushaf pages.
+                ReaderModeToggle(
+                    pageMode = quranPageMode,
+                    isAr = isAr,
+                    onSelect = viewModel::setQuranPageMode
+                )
+                }
+
+                if (translationFallback && !quranFullscreen) {
+                    Text(
+                        text = if (isAr) {
+                            "الترجمة غير متوفرة بهذه اللغة. يتم عرض الإنجليزية."
+                        } else {
+                            UiStrings.format("Translation not available in %s. Showing English.", ReligiousTextLanguages.name(quranTranslationLanguage, false))
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                    )
+                }
+
+                if (quranPageMode) {
+                    if (surahPages.isNotEmpty()) {
+                        key(surah.id) {
+                            MushafPager(
+                                surah = surah,
+                                pages = surahPages,
+                                lastReadAyah = lastReadingState
+                                    ?.takeIf { it.surahId == surah.id }
+                                    ?.ayahNumber,
+                                quranFontFamily = quranFontFamily,
+                                quranLineHeight = quranLineHeight,
+                                isAr = isAr,
+                                useWesternNumbersInArabic = useWesternNumbersInArabic,
+                                // Page view shows one language at a time: selected translation, or Arabic.
+                                showArabic = quranTranslationLanguage.isEmpty(),
+                                translationLanguage = quranTranslationLanguage,
+                                fullscreen = quranFullscreen,
+                                onToggleFullscreen = {
+                                    viewModel.setQuranFullscreen(false)
+                                },
+                                onPageSettled = { page ->
+                                    page.verses.firstOrNull()?.let { verse ->
+                                        viewModel.saveLastReading(surah.id, verse.index, surah.arabic)
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
+                    }
+                } else {
                 // 3. VERSES LIST READER
                 if (quranTranslationLanguage.isNotEmpty()) {
                     val translationSource = ReligiousTextLanguages
@@ -646,19 +736,6 @@ fun QuranScreen(
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
-                }
-
-                if (translationFallback) {
-                    Text(
-                        text = if (isAr) {
-                            "الترجمة غير متوفرة بهذه اللغة. يتم عرض الإنجليزية."
-                        } else {
-                            UiStrings.format("Translation not available in %s. Showing English.", ReligiousTextLanguages.name(quranTranslationLanguage, false))
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
-                    )
                 }
 
                 LazyColumn(
@@ -798,10 +875,11 @@ fun QuranScreen(
                         }
                     }
                 }
+                }
             }
     }
 
-    if (twoPane) {
+    if (twoPane && !quranFullscreen) {
         Row(modifier = modifier.fillMaxSize()) {
             catalogPane(
                 Modifier
@@ -1029,6 +1107,17 @@ fun QuranScreen(
                         Text(if (isAr) "حجم الترجمة" else UiStrings.of("Translation font size"), modifier = Modifier.weight(1f))
                         Slider(englishFontSize, { viewModel.setEnglishFontSize(it) }, valueRange = 12f..28f, modifier = Modifier.weight(2f))
                     }
+                    if (quranPageMode) {
+                        Text(
+                            text = if (isAr) {
+                                "يتم ملاءمة حجم الخط تلقائياً في عرض الصفحات ليتسع النص في شاشة واحدة."
+                            } else {
+                                "Page view auto-fits text to one screen; font size sliders apply to verse view."
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(if (isAr) "إظهار النص العربي" else UiStrings.of("Show Arabic text"), modifier = Modifier.weight(1f))
                         Switch(checked = quranShowArabic, onCheckedChange = viewModel::setQuranShowArabic)
@@ -1050,6 +1139,404 @@ fun QuranScreen(
             },
             confirmButton = { TextButton(onClick = { showReaderSettings = false }) { Text(UiStrings.of("Done")) } }
         )
+    }
+}
+
+@Composable
+private fun ReaderModeToggle(
+    pageMode: Boolean,
+    isAr: Boolean,
+    onSelect: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(3.dp)
+    ) {
+        val options = listOf(
+            false to (if (isAr) "عرض الآيات" else "Verse view"),
+            true to (if (isAr) "صفحات المصحف" else "Page view")
+        )
+        options.forEach { (value, label) ->
+            val selected = pageMode == value
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { onSelect(value) }
+                    .padding(vertical = 8.dp)
+                    .testTag(if (value) "quran_reader_mode_page" else "quran_reader_mode_verse"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+private const val MUSHAF_PAGE_TRANSLATION_LINE_HEIGHT = 1.25f
+private const val MUSHAF_PAGE_BISMILLAH_SP = 22f
+
+// Phone cap high enough for sparse opening pages (e.g. Baqarah page 2) to fill; larger screens
+// grow at most 25% so tablets stay readable without ballooning; small screens auto-fit below it.
+private const val MUSHAF_PAGE_PHONE_MAX_FONT_SP = 40f
+private const val MUSHAF_PAGE_TABLET_MAX_SCALE = 1.25f
+
+/**
+ * Horizontal, right-to-left paged Madani mushaf view for one surah.
+ * Each page maximizes its font size to fill the available page box without clipping or scrolling,
+ * ignoring the verse-view font-size sliders so a whole page always stays on one screen.
+ */
+@Composable
+private fun MushafPager(
+    surah: Surah,
+    pages: List<MushafPage>,
+    lastReadAyah: Int?,
+    quranFontFamily: FontFamily,
+    quranLineHeight: Float,
+    isAr: Boolean,
+    useWesternNumbersInArabic: Boolean,
+    showArabic: Boolean,
+    translationLanguage: String,
+    fullscreen: Boolean,
+    onToggleFullscreen: () -> Unit,
+    onPageSettled: (MushafPage) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val initialPage = remember(pages, lastReadAyah) {
+        if (lastReadAyah == null) {
+            0
+        } else {
+            pages.indexOfFirst { page -> page.verses.any { it.index == lastReadAyah } }
+                .coerceAtLeast(0)
+        }
+    }
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { pages.size }
+    )
+    LaunchedEffect(pagerState, pages) {
+        snapshotFlow { pagerState.settledPage }.collect { index ->
+            pages.getOrNull(index)?.let(onPageSettled)
+        }
+    }
+
+    val showTranslation = translationLanguage.isNotEmpty()
+    val translationRtl = UiLanguages.isRtl(translationLanguage)
+    val markerColor = MaterialTheme.colorScheme.primary
+    val hasBismillah = surah.id != 1 && surah.id != 9
+    val density = LocalDensity.current
+
+    BoxWithConstraints(modifier = modifier) {
+        val widthDp = constraints.maxWidth / density.density
+        val heightDp = constraints.maxHeight / density.density
+        val screenScale = sqrt((widthDp * heightDp) / (360f * 640f))
+            .coerceIn(1f, MUSHAF_PAGE_TABLET_MAX_SCALE)
+        val maxFontSize = MUSHAF_PAGE_PHONE_MAX_FONT_SP * screenScale
+        val bismillahFontSize = MUSHAF_PAGE_BISMILLAH_SP * screenScale
+
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                pageSpacing = if (fullscreen) 8.dp else 12.dp,
+                contentPadding = PaddingValues(
+                    horizontal = if (fullscreen) 4.dp else 6.dp,
+                    vertical = if (fullscreen) 1.dp else 2.dp
+                ),
+                beyondViewportPageCount = 1
+            ) { index ->
+                val page = pages[index]
+                val pageLabel = if (isAr) {
+                    "صفحة ${page.pageNumber.toString().localize(isAr, useWesternNumbersInArabic)}"
+                } else {
+                    "Page ${page.pageNumber}"
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(vertical = if (fullscreen) 2.dp else 4.dp)
+                        .clip(RoundedCornerShape(if (fullscreen) 8.dp else 12.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                            RoundedCornerShape(if (fullscreen) 8.dp else 12.dp)
+                        )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(
+                                horizontal = if (fullscreen) 12.dp else 14.dp,
+                                vertical = if (fullscreen) 8.dp else 10.dp
+                            )
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (isAr) surah.arabic else surah.name,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = pageLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (fullscreen) {
+                                    IconButton(
+                                        onClick = onToggleFullscreen,
+                                        modifier = Modifier
+                                            .size(36.dp)
+                                            .testTag("mushaf_fullscreen_toggle")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.FullscreenExit,
+                                            contentDescription = if (isAr) "إنهاء وضع ملء الشاشة" else UiStrings.of("Exit full screen"),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (index == 0 && hasBismillah && showArabic) {
+                            Text(
+                                text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                                style = TextStyle(
+                                    fontSize = bismillahFontSize.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center,
+                                    fontFamily = quranFontFamily,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    lineHeight = (bismillahFontSize * quranLineHeight).sp
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                        if (showArabic) {
+                            AutoFitMushafPageText(
+                                verses = page.verses,
+                                isAr = isAr,
+                                useWesternNumbersInArabic = useWesternNumbersInArabic,
+                                isTranslation = false,
+                                translationRtl = false,
+                                quranFontFamily = quranFontFamily,
+                                quranLineHeight = quranLineHeight,
+                                markerColor = markerColor,
+                                maxFontSize = maxFontSize,
+                                testTag = "mushaf_page_text_${page.pageNumber}",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        } else if (showTranslation) {
+                            AutoFitMushafPageText(
+                                verses = page.verses,
+                                isAr = isAr,
+                                useWesternNumbersInArabic = useWesternNumbersInArabic,
+                                isTranslation = true,
+                                translationRtl = translationRtl,
+                                quranFontFamily = quranFontFamily,
+                                quranLineHeight = quranLineHeight,
+                                markerColor = markerColor,
+                                maxFontSize = maxFontSize,
+                                testTag = "mushaf_page_translation_${page.pageNumber}",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Fits the page text to the exact box left after the page header (and bismillah), using the
+ * largest size that still fits both width and height, so nothing is clipped or scrolls.
+ */
+@Composable
+private fun AutoFitMushafPageText(
+    verses: List<dev.barakah.app.data.Verse>,
+    isAr: Boolean,
+    useWesternNumbersInArabic: Boolean,
+    isTranslation: Boolean,
+    translationRtl: Boolean,
+    quranFontFamily: FontFamily,
+    quranLineHeight: Float,
+    markerColor: Color,
+    maxFontSize: Float,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val rtl = !isTranslation || translationRtl
+
+    fun buildText(size: Float): AnnotatedString = if (isTranslation) {
+        buildMushafTranslationText(
+            verses = verses,
+            isAr = isAr,
+            useWesternNumbersInArabic = useWesternNumbersInArabic,
+            translationFontSize = size,
+            translationRtl = translationRtl,
+            markerColor = markerColor
+        )
+    } else {
+        buildMushafPageText(
+            verses = verses,
+            isAr = isAr,
+            useWesternNumbersInArabic = useWesternNumbersInArabic,
+            arabicFontSize = size,
+            markerColor = markerColor
+        )
+    }
+
+    fun styleFor(size: Float): TextStyle = if (isTranslation) {
+        TextStyle(
+            fontSize = size.sp,
+            fontFamily = FontFamily.SansSerif,
+            textDirection = if (translationRtl) TextDirection.Rtl else TextDirection.Ltr,
+            lineHeight = (size * MUSHAF_PAGE_TRANSLATION_LINE_HEIGHT).sp,
+            textAlign = if (translationRtl) TextAlign.Right else TextAlign.Left
+        )
+    } else {
+        TextStyle(
+            fontSize = size.sp,
+            fontFamily = quranFontFamily,
+            textDirection = TextDirection.Rtl,
+            lineHeight = (size * quranLineHeight).sp,
+            textAlign = TextAlign.Justify
+        )
+    }
+
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        val maxWidthPx = constraints.maxWidth
+        val maxHeightPx = constraints.maxHeight
+        val fittedSize = remember(
+            verses, isAr, useWesternNumbersInArabic, isTranslation, translationRtl,
+            quranFontFamily, quranLineHeight, markerColor, maxFontSize,
+            maxWidthPx, maxHeightPx, density
+        ) {
+            if (maxWidthPx <= 0 || maxHeightPx <= 0) {
+                if (isTranslation) 16f else 24f
+            } else {
+                fun fits(candidate: Float): Boolean {
+                    val layout = textMeasurer.measure(
+                        text = buildText(candidate),
+                        style = styleFor(candidate),
+                        layoutDirection = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                        density = density,
+                        constraints = Constraints(maxWidth = maxWidthPx)
+                    )
+                    return layout.size.width <= maxWidthPx && layout.size.height <= maxHeightPx - 2
+                }
+                var low = 5f
+                var high = maxFontSize
+                if (fits(low)) {
+                    repeat(16) {
+                        val mid = (low + high) / 2f
+                        if (fits(mid)) low = mid else high = mid
+                    }
+                }
+                low
+            }
+        }
+        Text(
+            text = buildText(fittedSize),
+            style = styleFor(fittedSize),
+            color = if (isTranslation) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onBackground
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(testTag)
+        )
+    }
+}
+
+private fun buildMushafPageText(
+    verses: List<dev.barakah.app.data.Verse>,
+    isAr: Boolean,
+    useWesternNumbersInArabic: Boolean,
+    arabicFontSize: Float,
+    markerColor: Color
+): AnnotatedString = buildAnnotatedString {
+    verses.forEach { verse ->
+        append(verse.arabic)
+        append(" ")
+        val number = verse.index.toString().localize(isAr, useWesternNumbersInArabic)
+        withStyle(
+            SpanStyle(
+                color = markerColor,
+                fontSize = (arabicFontSize * 0.62f).sp,
+                fontWeight = FontWeight.Bold
+            )
+        ) {
+            append("﴿$number﴾")
+        }
+        append(" ")
+    }
+}
+
+private fun buildMushafTranslationText(
+    verses: List<dev.barakah.app.data.Verse>,
+    isAr: Boolean,
+    useWesternNumbersInArabic: Boolean,
+    translationFontSize: Float,
+    translationRtl: Boolean,
+    markerColor: Color
+): AnnotatedString = buildAnnotatedString {
+    verses.forEachIndexed { index, verse ->
+        if (index > 0) append(" ")
+        append(verse.english.trim())
+        append(" ")
+        val number = if (translationRtl) {
+            verse.index.toString().localize(isAr, useWesternNumbersInArabic)
+        } else {
+            verse.index.toString()
+        }
+        withStyle(
+            SpanStyle(
+                color = markerColor,
+                fontSize = (translationFontSize * 0.8f).sp,
+                fontWeight = FontWeight.Bold
+            )
+        ) {
+            // Ornate Arabic brackets do not mirror correctly in LTR paragraphs.
+            append(if (translationRtl) "﴿$number﴾" else "($number)")
+        }
     }
 }
 

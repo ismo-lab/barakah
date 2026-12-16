@@ -1,0 +1,1 @@
+Quran reader adds Mushaf-style paged view with horizontal swipes, full screen mode, auto-fit text, and support for the selected translation language.

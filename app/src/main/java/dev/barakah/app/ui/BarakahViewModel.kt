@@ -143,6 +143,14 @@ class BarakahViewModel(application: Application) : AndroidViewModel(application)
     private val _quranShowArabic = MutableStateFlow(prefs.getBoolean(AppPrefs.QURAN_SHOW_ARABIC, true))
     val quranShowArabic: StateFlow<Boolean> = _quranShowArabic
 
+    // Reader layout: false = verse cards scrolled vertically, true = horizontal Madani mushaf pages
+    private val _quranPageMode = MutableStateFlow(prefs.getBoolean(AppPrefs.QURAN_PAGE_MODE, false))
+    val quranPageMode: StateFlow<Boolean> = _quranPageMode
+
+    // Transient immersive reader state; hides app navigation and reader chrome while reading pages.
+    private val _quranFullscreen = MutableStateFlow(false)
+    val quranFullscreen: StateFlow<Boolean> = _quranFullscreen
+
     // Selected location method: "auto" or "manual"
     private val _locationMethod = MutableStateFlow(prefs.getString(AppPrefs.LOCATION_METHOD, "manual") ?: "manual")
     val locationMethod: StateFlow<String> = _locationMethod
@@ -864,6 +872,15 @@ class BarakahViewModel(application: Application) : AndroidViewModel(application)
         prefs.edit { putBoolean(AppPrefs.QURAN_SHOW_ARABIC, show) }
     }
 
+    fun setQuranPageMode(enabled: Boolean) {
+        _quranPageMode.value = enabled
+        prefs.edit { putBoolean(AppPrefs.QURAN_PAGE_MODE, enabled) }
+    }
+
+    fun setQuranFullscreen(enabled: Boolean) {
+        _quranFullscreen.value = enabled
+    }
+
     fun setLocationMethod(method: String) {
         _locationMethod.value = method
         prefs.edit { putString(AppPrefs.LOCATION_METHOD, method) }
@@ -1129,6 +1146,7 @@ class BarakahViewModel(application: Application) : AndroidViewModel(application)
         setAsrMethod("standard")
         setIshaMethod("standard")
         setShowNawafil(false)
+        setQuranPageMode(false)
         setEnableTasbihHaptics(true)
         setAdjFajr(0)
         setAdjSunrise(0)
@@ -1253,6 +1271,7 @@ class BarakahViewModel(application: Application) : AndroidViewModel(application)
                 _duaSearchQuery.value = ""
                 _selectedDuaCategory.value = "Menu"
             }
+            "quran" -> setQuranFullscreen(false)
         }
     }
 
