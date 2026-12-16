@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.barakah.app.data.MushafPage
+import dev.barakah.app.data.VerseDivision
 import dev.barakah.app.data.QuranData
 import dev.barakah.app.data.ReligiousTextLanguages
 import dev.barakah.app.data.UiLanguages
@@ -570,6 +571,7 @@ fun QuranScreen(
             val context = androidx.compose.ui.platform.LocalContext.current
             var surahWithVerses by remember(currentSurah.id) { mutableStateOf(currentSurah) }
             var surahPages by remember(currentSurah.id) { mutableStateOf<List<MushafPage>>(emptyList()) }
+            var verseDivisions by remember(currentSurah.id) { mutableStateOf<List<VerseDivision>>(emptyList()) }
             var translationFallback by remember(currentSurah.id, quranTranslationLanguage) {
                 mutableStateOf(false)
             }
@@ -577,16 +579,29 @@ fun QuranScreen(
             LaunchedEffect(currentSurah.id, quranTranslationLanguage) {
                 val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     val loaded = QuranData.loadVersesForSurah(context, currentSurah.id, quranTranslationLanguage)
-                    loaded to QuranData.loadPagesForSurah(context, currentSurah.id, loaded.verses)
+                    Triple(
+                        loaded,
+                        QuranData.loadPagesForSurah(context, currentSurah.id, loaded.verses),
+                        QuranData.loadDivisionsForSurah(context, currentSurah.id)
+                    )
                 }
                 surahWithVerses = currentSurah.copy(versesList = result.first.verses)
                 surahPages = result.second
+                verseDivisions = result.third
                 translationFallback = result.first.usedEnglishFallback
             }
             
             val surah = surahWithVerses
             val isBookmarked = bookmarks.any { b -> b.surahId == surah.id }
             val readerListState = androidx.compose.runtime.key(surah.id) { androidx.compose.foundation.lazy.rememberLazyListState() }
+            val headerItemCount = if (surah.id != 1 && surah.id != 9) 1 else 0
+            val visibleVerseNumber by remember(surah.id, surah.versesList) {
+                derivedStateOf {
+                    val position = (readerListState.firstVisibleItemIndex - headerItemCount).coerceAtLeast(0)
+                    surah.versesList.getOrNull(position)?.index ?: 1
+                }
+            }
+            val visibleDivision = verseDivisions.lastOrNull { it.startAyah <= visibleVerseNumber }
 
             LaunchedEffect(surah.id, surah.versesList.isNotEmpty()) {
                 if (surah.versesList.isNotEmpty()) {
@@ -644,6 +659,13 @@ fun QuranScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
+                            if (!quranPageMode && visibleDivision != null) {
+                                Text(
+                                    text = divisionText(visibleDivision, isAr, useWesternNumbersInArabic),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         IconButton(onClick = { viewModel.toggleBookmark(surah) }) {
                             Icon(
@@ -697,6 +719,7 @@ fun QuranScreen(
                             MushafPager(
                                 surah = surah,
                                 pages = surahPages,
+                                divisions = verseDivisions,
                                 lastReadAyah = lastReadingState
                                     ?.takeIf { it.surahId == surah.id }
                                     ?.ayahNumber,
@@ -1196,6 +1219,40 @@ private const val MUSHAF_PAGE_BISMILLAH_SP = 22f
 private const val MUSHAF_PAGE_PHONE_MAX_FONT_SP = 40f
 private const val MUSHAF_PAGE_TABLET_MAX_SCALE = 1.25f
 
+private fun divisionText(
+    division: VerseDivision,
+    isAr: Boolean,
+    westernNumbers: Boolean
+): String {
+    val juz = division.juz.toString().localize(isAr, westernNumbers)
+    val hizb = division.hizb.toString().localize(isAr, westernNumbers)
+    return if (isAr) "الجزء $juz · الحزب $hizb" else "Juz $juz · Hizb $hizb"
+}
+
+private fun pageDivisionText(
+    divisions: List<VerseDivision>,
+    page: MushafPage,
+    isAr: Boolean,
+    westernNumbers: Boolean
+): String? {
+    val firstVerse = page.verses.firstOrNull() ?: return null
+    val lastVerse = page.verses.lastOrNull() ?: return null
+    val first = divisions.lastOrNull { it.startAyah <= firstVerse.index } ?: return null
+    val last = divisions.lastOrNull { it.startAyah <= lastVerse.index } ?: return null
+    fun range(firstValue: Int, lastValue: Int, en: String, ar: String): String {
+        val firstNum = firstValue.toString().localize(isAr, westernNumbers)
+        val lastNum = lastValue.toString().localize(isAr, westernNumbers)
+        return if (firstValue == lastValue) {
+            if (isAr) "$ar $firstNum" else "$en $firstNum"
+        } else {
+            if (isAr) "$ar $firstNum–$lastNum" else "$en $firstNum–$lastNum"
+        }
+    }
+    val juz = range(first.juz, last.juz, "Juz", "الجزء")
+    val hizb = range(first.hizb, last.hizb, "Hizb", "الحزب")
+    return "$juz · $hizb"
+}
+
 /**
  * Horizontal, right-to-left paged Madani mushaf view for one surah.
  * Each page maximizes its font size to fill the available page box without clipping or scrolling,
@@ -1205,6 +1262,7 @@ private const val MUSHAF_PAGE_TABLET_MAX_SCALE = 1.25f
 private fun MushafPager(
     surah: Surah,
     pages: List<MushafPage>,
+    divisions: List<VerseDivision>,
     lastReadAyah: Int?,
     quranFontFamily: FontFamily,
     quranLineHeight: Float,
@@ -1266,6 +1324,7 @@ private fun MushafPager(
                 } else {
                     "Page ${page.pageNumber}"
                 }
+                val divisionLabel = pageDivisionText(divisions, page, isAr, useWesternNumbersInArabic)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1298,11 +1357,20 @@ private fun MushafPager(
                                 color = MaterialTheme.colorScheme.primary
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = pageLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(horizontalAlignment = Alignment.End) {
+                                    Text(
+                                        text = pageLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (divisionLabel != null) {
+                                        Text(
+                                            text = divisionLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
                                 if (fullscreen) {
                                     IconButton(
                                         onClick = onToggleFullscreen,
