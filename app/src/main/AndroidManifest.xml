@@ -37,7 +37,6 @@
         <receiver
             android:name=".widget.PrayerWidgetReceiver"
             android:label="@string/widget_prayer_title"
-            android:configure="dev.barakah.app.widget.PrayerWidgetConfigureActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -50,17 +49,6 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/prayer_widget_info" />
         </receiver>
-
-        <activity
-            android:name=".widget.PrayerWidgetConfigureActivity"
-            android:exported="true"
-            android:label="@string/widget_prayer_title"
-            android:excludeFromRecents="true"
-            android:theme="@style/Theme.MyApplication">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
 
         <receiver
             android:name=".widget.PrayerRemainingWidgetReceiver"

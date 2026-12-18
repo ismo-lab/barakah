@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.glance.currentState
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -35,16 +34,9 @@ import dev.barakah.app.util.localize
 import java.util.*
 
 class PrayerWidget : GlanceAppWidget() {
-    companion object {
-        /** Per-widget toggle for the date header; absent means shown. */
-        val showDateKey = booleanPreferencesKey("prayer_widget_show_date")
-    }
-
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            val widgetState = currentState<Preferences>()
-            val refreshToken = widgetState[WidgetRefreshState.refreshToken] ?: 0L
-            val showDate = widgetState[showDateKey] ?: true
+            val refreshToken = currentState<Preferences>()[WidgetRefreshState.refreshToken] ?: 0L
             // Glance can reuse an active session and recompose this block without rerunning provideGlance.
             val prefs = context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE)
             val language = prefs.getString(AppPrefs.APP_LANG, "ar") ?: "ar"
@@ -112,7 +104,7 @@ class PrayerWidget : GlanceAppWidget() {
         
         
             key(refreshToken) {
-                PrayerWidgetContent(times, label, isAr, ::formatTimeStr, is24Hour, showDate, dateText)
+                PrayerWidgetContent(times, label, isAr, ::formatTimeStr, is24Hour, dateText)
             }
         }
     }
@@ -122,9 +114,8 @@ class PrayerWidget : GlanceAppWidget() {
         times: PrayerCalculator.PrayerTimes, 
         label: String, 
         isAr: Boolean, 
-        formatTimeStr: (String) -> String, 
+        formatTimeStr: (String) -> String,
         is24Hour: Boolean,
-        showDate: Boolean,
         dateText: String
     ) {
         val bgColor = androidx.glance.color.ColorProvider(day = Color(0xCCFFFFFF), night = Color(0xB3000000))
@@ -141,29 +132,16 @@ class PrayerWidget : GlanceAppWidget() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (showDate) {
-                Text(
-                    text = dateText,
-                    modifier = GlanceModifier.padding(bottom = 6.dp),
-                    style = TextStyle(
-                        color = labelColor,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium
-                    ),
-                    maxLines = 1
-                )
-            }
-
             Row(
                 modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = label,
+                    text = "$label · $dateText",
                     style = TextStyle(
                         color = titleColor,
-                        fontSize = 14.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold
                     ),
                     maxLines = 1

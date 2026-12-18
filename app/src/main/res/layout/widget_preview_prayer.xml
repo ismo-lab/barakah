@@ -11,21 +11,12 @@
     android:gravity="center"
     tools:ignore="HardcodedText">
 
-    <!-- Date Header -->
+    <!-- Location and Date -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="8 Rajab 1448 · 18 Dec 2026"
-        android:textSize="10sp"
-        android:textColor="@color/widget_preview_text_secondary"
-        android:layout_marginBottom="6dp" />
-
-    <!-- Location Label -->
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/widget_preview_location_sample"
-        android:textSize="14sp"
+        android:text="Mecca, KSA · 8 Rajab 1448 · 18 Dec 2026"
+        android:textSize="10.5sp"
         android:textStyle="bold"
         android:textColor="@color/widget_preview_text_title"
         android:layout_marginBottom="12dp" />

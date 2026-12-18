@@ -1,3 +1,0 @@
-What's new in Barakah 1.2.2:
-- Prayer times widget now shows the Hijri and Gregorian date above the prayer times.
-- Show or hide the date per widget from the widget's settings.
