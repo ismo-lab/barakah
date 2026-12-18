@@ -8,8 +8,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.currentState
 import androidx.datastore.preferences.core.Preferences
+import androidx.glance.currentState
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.clickable
@@ -27,6 +27,7 @@ import dev.barakah.app.data.AppPrefs
 import dev.barakah.app.data.LocationDefaults
 import dev.barakah.app.widget.WidgetRefreshState
 import dev.barakah.app.util.ClockTime
+import dev.barakah.app.util.HijriCalendarHelper
 import dev.barakah.app.util.PrayerCalculator
 import dev.barakah.app.util.PrayerMethodResolver
 import dev.barakah.app.util.localize
@@ -38,8 +39,9 @@ class PrayerWidget : GlanceAppWidget() {
             val refreshToken = currentState<Preferences>()[WidgetRefreshState.refreshToken] ?: 0L
             // Glance can reuse an active session and recompose this block without rerunning provideGlance.
             val prefs = context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE)
-            UiStrings.setCurrentLanguage(prefs.getString(AppPrefs.APP_LANG, "ar") ?: "ar")
-            val isAr = prefs.getString(AppPrefs.APP_LANG, "ar") == "ar"
+            val language = prefs.getString(AppPrefs.APP_LANG, "ar") ?: "ar"
+            UiStrings.setCurrentLanguage(language)
+            val isAr = language == "ar"
             val defaultLabel = LocationDefaults.unsetLabel(isAr)
             val lat = prefs.getFloat(AppPrefs.LOC_LAT, LocationDefaults.LATITUDE.toFloat()).toDouble()
             val lng = prefs.getFloat(AppPrefs.LOC_LNG, LocationDefaults.LONGITUDE.toFloat()).toDouble()
@@ -82,6 +84,18 @@ class PrayerWidget : GlanceAppWidget() {
             )
 
             val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+            val hijriAdjustment = HijriCalendarHelper.countryAdjustmentDays(
+                prefs.getString(AppPrefs.LOC_COUNTRY, null)
+            )
+            val dateText = HijriCalendarHelper.formatWidgetDate(
+                calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH) + 1,
+                calendar.get(Calendar.DAY_OF_MONTH),
+                language,
+                isAr,
+                useWesternNumbersInArabic,
+                hijriAdjustment
+            )
 
             fun formatTimeStr(timeStr: String): String {
                 if (!isLocationSet) return "--:--".localize(isAr, useWesternNumbersInArabic)
@@ -90,7 +104,7 @@ class PrayerWidget : GlanceAppWidget() {
         
         
             key(refreshToken) {
-                PrayerWidgetContent(times, label, isAr, ::formatTimeStr, is24Hour)
+                PrayerWidgetContent(times, label, isAr, ::formatTimeStr, is24Hour, dateText)
             }
         }
     }
@@ -100,8 +114,9 @@ class PrayerWidget : GlanceAppWidget() {
         times: PrayerCalculator.PrayerTimes, 
         label: String, 
         isAr: Boolean, 
-        formatTimeStr: (String) -> String, 
-        is24Hour: Boolean
+        formatTimeStr: (String) -> String,
+        is24Hour: Boolean,
+        dateText: String
     ) {
         val bgColor = androidx.glance.color.ColorProvider(day = Color(0xCCFFFFFF), night = Color(0xB3000000))
         val titleColor = androidx.glance.color.ColorProvider(day = Color(0xFF44474E), night = Color(0xFFC4C6D0))
@@ -123,10 +138,10 @@ class PrayerWidget : GlanceAppWidget() {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = label,
+                    text = "$label · $dateText",
                     style = TextStyle(
                         color = titleColor,
-                        fontSize = 14.sp,
+                        fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold
                     ),
                     maxLines = 1
