@@ -17,8 +17,8 @@ object HijriCalendarHelper {
     data class HijriDate(val day: Int, val month: Int, val year: Int)
 
     /** The Umm al-Qura conversion for an explicit Gregorian date, from the bundled table. */
-    fun getHijriDateFor(year: Int, month: Int, day: Int): HijriDate =
-        fromEpochDay(epochDayOf(year, month, day))
+    fun getHijriDateFor(year: Int, month: Int, day: Int, adjustmentDays: Int = 0): HijriDate =
+        fromEpochDay(epochDayOf(year, month, day, adjustmentDays))
 
     /**
      * True when the calculated Umm al-Qura date falls in Ramadan. Umm al-Qura lengthens its Isha
@@ -154,6 +154,28 @@ object HijriCalendarHelper {
             "id" -> monthNamesId[month]
             else -> monthNamesEn[month]
         }
+    }
+
+    /**
+     * A compact Hijri and Gregorian header for the prayer-times widget, such as
+     * "8 Rajab 1448 · 18 Dec 2026". Month names follow [language]; digits are localized the same
+     * way as the rest of the app.
+     */
+    fun formatWidgetDate(
+        year: Int,
+        month: Int,
+        day: Int,
+        language: String,
+        isAr: Boolean,
+        useWesternNumbersInArabic: Boolean,
+        adjustmentDays: Int = 0
+    ): String {
+        val hijri = getHijriDateFor(year, month, day, adjustmentDays)
+        val tag = language.ifBlank { "en" }
+        val hijriMonth = hijriMonthName(hijri.month, tag)
+        val gregorianMonth = gregorianMonthShort(month, tag)
+        return "${hijri.day} $hijriMonth ${hijri.year} · $day $gregorianMonth $year"
+            .localize(isAr, useWesternNumbersInArabic)
     }
 
     /** The short Gregorian month name in [language], falling back to English. */

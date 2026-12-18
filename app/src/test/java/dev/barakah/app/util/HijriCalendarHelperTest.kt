@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -158,6 +159,30 @@ class HijriCalendarHelperTest {
         assertEquals(-1, HijriCalendarHelper.countryAdjustmentDays(" PK "))
         assertEquals(0, HijriCalendarHelper.countryAdjustmentDays("SA"))
         assertEquals(0, HijriCalendarHelper.countryAdjustmentDays(null))
+    }
+
+    @Test
+    fun `the widget header pairs the hijri and gregorian dates`() {
+        // 11 March 2024 was 1 Ramadan 1445 in Umm al-Qura.
+        assertEquals(
+            "1 Ramadan 1445 · 11 Mar 2024",
+            HijriCalendarHelper.formatWidgetDate(2024, 3, 11, "en", isAr = false, useWesternNumbersInArabic = false)
+        )
+
+        val shifted = HijriCalendarHelper.formatWidgetDate(
+            2024, 3, 11, "en", isAr = false, useWesternNumbersInArabic = false, adjustmentDays = -1
+        )
+        assertEquals("29", shifted.substringBefore(" "))
+        assertTrue(shifted, shifted.endsWith(" 1445 · 10 Mar 2024"))
+
+        val arabic = HijriCalendarHelper.formatWidgetDate(
+            2024, 3, 11, "ar", isAr = true, useWesternNumbersInArabic = true
+        )
+        assertNotEquals("1 Ramadan 1445 · 11 Mar 2024", arabic)
+        assertFalse(arabic, arabic.contains("Ramadan"))
+        assertTrue(arabic, arabic.contains("1445"))
+        assertTrue(arabic, arabic.contains("2024"))
+        assertTrue(arabic, arabic.contains("·"))
     }
 
     @Test

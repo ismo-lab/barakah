@@ -348,6 +348,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "Tafsir: Tafsir al-Jalalayn (Inggris, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), dan As-Saadi Urdu (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "Surah %s, %s",
             "The last 10 days of Ramadan" to "10 hari terakhir Ramadan",
+            "Show date" to "Tampilkan tanggal",
+            "Prayer times widget" to "Widget waktu salat",
+            "Could not save" to "Tidak dapat menyimpan",
 ),
         "de" to mapOf(
             "Today's Verse" to "Vers des Tages",
@@ -681,6 +684,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "Tafsir: Tafsir al-Jalalayn (englisch, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengalisch) und As-Saadi Urdu (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "Sure %s, %s",
             "The last 10 days of Ramadan" to "Die letzten 10 Tage des Ramadan",
+            "Show date" to "Datum anzeigen",
+            "Prayer times widget" to "Gebetszeiten-Widget",
+            "Could not save" to "Speichern fehlgeschlagen",
 ),
         "ur" to mapOf(
             "Today's Verse" to "آج کی آیت",
@@ -1014,6 +1020,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "تفسیر: تفسیر الجلالین (انگریزی، altafsir.com)، المختصر (Tarteel QUL)، تفسیر ابوبکر زکریا (بنگالی)، اور السعدی اردو (QuranEnc، V1.0.0), As-Saadi Swahili (QuranEnc)۔",
             "Surah %s, %s" to "سورہ %s، %s",
             "The last 10 days of Ramadan" to "رمضان کے آخری 10 دن",
+            "Show date" to "تاریخ دکھائیں",
+            "Prayer times widget" to "نماز کے اوقات کا ویجٹ",
+            "Could not save" to "محفوظ نہیں ہو سکا",
 ),
         "bn" to mapOf(
             "Today's Verse" to "আজকের আয়াত",
@@ -1347,6 +1356,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "তাফসির: তাফসির আল-জালালাইন (ইংরেজি, altafsir.com), আল-মুখতাসার (Tarteel QUL), তাফসির আবু বকর জাকারিয়া (বাংলা), এবং আস-সাদি উর্দু (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc)।",
             "Surah %s, %s" to "সূরা %s, %s",
             "The last 10 days of Ramadan" to "রমজানের শেষ ১০ দিন",
+            "Show date" to "তারিখ দেখান",
+            "Prayer times widget" to "নামাজের সময়ের উইজেট",
+            "Could not save" to "সংরক্ষণ করা যায়নি",
 ),
         "tr" to mapOf(
             "Today's Verse" to "Günün Ayeti",
@@ -1680,6 +1692,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "Tefsir: Tefsirü'l-Celaleyn (İngilizce, altafsir.com), Al-Muhtasar (Tarteel QUL), Tefsir Ebu Bekir Zekeriya (Bengalce) ve Es-Sa'dî Urduca (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "Sure %s, %s",
             "The last 10 days of Ramadan" to "Ramazan'ın son 10 günü",
+            "Show date" to "Tarihi göster",
+            "Prayer times widget" to "Namaz vakitleri widgetı",
+            "Could not save" to "Kaydedilemedi",
 ),
         "fa" to mapOf(
             "Today's Verse" to "آیه امروز",
@@ -2013,6 +2028,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "تفسیر: تفسیر الجلالین (انگلیسی، altafsir.com)، المختصر (Tarteel QUL)، تفسیر ابوبکر زکریا (بنگالی)، و السعدی اردو (QuranEnc، V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "سوره %s، %s",
             "The last 10 days of Ramadan" to "10 روز آخر رمضان",
+            "Show date" to "نمایش تاریخ",
+            "Prayer times widget" to "ویجت اوقات نماز",
+            "Could not save" to "ذخیره نشد",
 ),
         "ha" to mapOf(
             "Today's Verse" to "Ayar Yau",
@@ -2346,6 +2364,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "Tafsiri: Tafsir al-Jalalayn (Turanci, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), da As-Saadi Urdu (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "Sura %s, %s",
             "The last 10 days of Ramadan" to "Kwanaki 10 na ƙarshe na Ramadan",
+            "Show date" to "Nuna kwanan wata",
+            "Prayer times widget" to "Wijet lokutan sallah",
+            "Could not save" to "An kasa ajiyewa",
 ),
         "ms" to mapOf(
             "Today's Verse" to "Ayat Hari Ini",
@@ -2679,6 +2700,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "Tafsir: Tafsir al-Jalalayn (Inggeris, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), dan As-Saadi Urdu (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "Surah %s, %s",
             "The last 10 days of Ramadan" to "10 hari terakhir Ramadan",
+            "Show date" to "Tunjukkan tarikh",
+            "Prayer times widget" to "Widget waktu solat",
+            "Could not save" to "Tidak dapat disimpan",
 ),
         "sw" to mapOf(
             "Today's Verse" to "Aya ya Leo",
@@ -3012,6 +3036,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "Tafsiri: Tafsir al-Jalalayn (Kiingereza, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Kibengali), na As-Saadi Urdu (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "Sura %s, %s",
             "The last 10 days of Ramadan" to "Siku 10 za mwisho za Ramadhani",
+            "Show date" to "Onyesha tarehe",
+            "Prayer times widget" to "Wijeti ya nyakati za sala",
+            "Could not save" to "Haikuweza kuhifadhi",
 ),
         "ru" to mapOf(
             "Today's Verse" to "Аят дня",
@@ -3345,6 +3372,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "Тафсир: Тафсир аль-Джалалайн (английский, altafsir.com), Аль-Мухтасар (Tarteel QUL), Тафсир Абу Бакра Закарии (бенгальский) и Ас-Саади на урду (QuranEnc, V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "Сура %s, %s",
             "The last 10 days of Ramadan" to "Последние 10 дней Рамадана",
+            "Show date" to "Показать дату",
+            "Prayer times widget" to "Виджет времени намаза",
+            "Could not save" to "Не удалось сохранить",
 ),
         "ckb" to mapOf(
             "Today's Verse" to "ئایەتی ئەمڕۆ",
@@ -3678,6 +3708,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "تەفسیر: تەفسیری جەلالەین (ئینگلیزی، altafsir.com)، ئەلموختەسەر (Tarteel QUL)، تەفسیری ئەبوبەکر زەکەریا (بەنگالی)، و ئەسسەعدی ئوردوو (QuranEnc، V1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "سورەتی %s، %s",
             "The last 10 days of Ramadan" to "10 ڕۆژی کۆتایی ڕەمەزان",
+            "Show date" to "پیشاندانی بەروار",
+            "Prayer times widget" to "ویجێتی کاتەکانی نوێژ",
+            "Could not save" to "پاشەکەوتکردن سەرکەوتوو نەبوو",
 ),
         "ar" to mapOf(
             "Today's Verse" to "آية اليوم",
@@ -4011,6 +4044,9 @@ object UiStrings {
             "Tafsir: Tafsir al-Jalalayn (English, altafsir.com), Al-Mukhtasar (Tarteel QUL), Tafsir Abu Bakr Zakaria (Bengali), As-Saadi Urdu (QuranEnc, V1.0.0), and As-Saadi Swahili (QuranEnc)." to "التفسير: الجلالين (الإنجليزية، altafsir.com)، والمختصر (Tarteel QUL)، وتفسير أبو بكر زكريا (البنغالية)، والسعدي بالأردية (QuranEnc، الإصدار 1.0.0), As-Saadi Swahili (QuranEnc).",
             "Surah %s, %s" to "سورة %s، %s",
             "The last 10 days of Ramadan" to "العشر الأواخر من رمضان",
+            "Show date" to "إظهار التاريخ",
+            "Prayer times widget" to "أداة أوقات الصلاة",
+            "Could not save" to "تعذر الحفظ",
 ),
     )
 

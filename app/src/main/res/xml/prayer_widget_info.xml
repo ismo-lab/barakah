@@ -11,6 +11,8 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable"
     android:description="@string/widget_prayer_desc"
     android:previewLayout="@layout/widget_preview_prayer"
-    tools:ignore="UnusedAttribute" />
+    tools:ignore="UnusedAttribute"
+    tools:targetApi="28" />
