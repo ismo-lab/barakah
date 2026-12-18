@@ -1,0 +1,3 @@
+What's new in Barakah 1.2.1:
+- Fixed home screen widgets getting stuck on the loading spinner.
+- Includes the 1.2.0 Quran page view with juz/hizb display and one-line page metadata.
