@@ -1,2 +1,2 @@
-What's new in Barakah 1.2.3:
+What's new in Barakah 1.2.2:
 - Prayer times widget now shows the Hijri and Gregorian date alongside the city name.
