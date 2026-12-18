@@ -11,3 +11,8 @@
 # The chosen calculation method is stored in preferences by enum constant name and read back with
 # valueOf(), so those names have to survive shrinking.
 -keepclassmembers enum dev.barakah.app.util.PrayerCalculator$CalculationMethod { *; }
+
+# WorkManager builds input mergers from the class name with their no-argument constructor. R8 full
+# mode strips that constructor even when the class is kept, leaving widget sessions stuck on the
+# loading layout.
+-keep class * extends androidx.work.InputMerger { <init>(); }
