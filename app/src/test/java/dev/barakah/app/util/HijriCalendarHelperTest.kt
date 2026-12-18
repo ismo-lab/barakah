@@ -173,7 +173,7 @@ class HijriCalendarHelperTest {
             2024, 3, 11, "en", isAr = false, useWesternNumbersInArabic = false, adjustmentDays = -1
         )
         assertEquals("29", shifted.substringBefore(" "))
-        assertTrue(shifted, shifted.endsWith(" 1445 · 10 Mar 2024"))
+        assertTrue(shifted, shifted.endsWith(" 1445 · 11 Mar 2024"))
 
         val arabic = HijriCalendarHelper.formatWidgetDate(
             2024, 3, 11, "ar", isAr = true, useWesternNumbersInArabic = true

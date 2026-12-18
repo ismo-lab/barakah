@@ -15,7 +15,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/widget_preview_date"
+        android:text="8 Rajab 1448 · 18 Dec 2026"
         android:textSize="10sp"
         android:textColor="@color/widget_preview_text_secondary"
         android:layout_marginBottom="6dp" />
