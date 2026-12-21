@@ -26,9 +26,9 @@
 
 AntiFeatures:
   NonFreeAssets:
-    en-US: The English Tafsir al-Jalalayn translation is redistributed under the publisher's
-      terms, which are not a free licence; the Tanzil translations are licensed for
-      non-commercial use only.
+    en-US: Contains non-free or restricted-license Quran translations and tafsir. These texts
+      are redistributed under their respective publishers' terms and are not covered by the
+      app's GPL license.
 Categories:
   - Religion
 License: GPL-3.0-only
