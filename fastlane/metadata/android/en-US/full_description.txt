@@ -4,7 +4,6 @@ Features:
 * Prayer times calculated on your device, with adhan notifications and reminders.
 * Qibla compass.
 * Quran reader with Mushaf page view, translations and tafsir.
-* Hijri calendar.
 * Tasbih counter.
 * Duas from Hisnul Muslim.
 * Home screen widgets for prayer times and the next prayer.
