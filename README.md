@@ -15,7 +15,7 @@
 
 **Barakah** is a privacy-respecting, open-source (GPL-3.0) Islamic companion application for Android. Its source is free software; bundled Quran translations, tafsir, and supplications keep their own attribution and terms, listed below. By pairing Material 3 aesthetics with local offline-first reliability, **Barakah** serves as an advertisement-free spiritual toolkit for daily routines.
 
-**Get the app:** the latest signed APK is on the [Releases](https://github.com/ismo-lab/barakah/releases) page as `Barakah-v<version>.apk`.
+**Get the app:** the latest signed APK is on the [Releases](https://github.com/ismo-lab/barakah/releases) page as `Barakah-v<version>.apk`, or install from [F-Droid](https://f-droid.org/packages/dev.barakah.app/).
 
 ## 🌟 Key Features
 
