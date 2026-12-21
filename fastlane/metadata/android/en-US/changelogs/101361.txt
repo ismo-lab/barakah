@@ -1,0 +1,3 @@
+What's new in Barakah 1.2.3:
+- Refreshed F-Droid listing text and screenshots.
+- Clarified bundled translation and tafsir licensing.
