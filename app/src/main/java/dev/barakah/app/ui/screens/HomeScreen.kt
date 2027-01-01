@@ -300,7 +300,7 @@ fun HomeScreen(
                     Text(
                         text = translateHijri(hijriDateStr).localize(isAr, useWesternNumbersInArabic),
                         style = if (isLandscape || isShortScreen) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Black,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         letterSpacing = (-0.5).sp
                     )
@@ -595,7 +595,7 @@ fun HomeScreen(
                                         Text(
                                             text = hours,
                                             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             softWrap = false,
                                             textAlign = TextAlign.Center
@@ -603,7 +603,7 @@ fun HomeScreen(
                                         Text(
                                             text = ":",
                                             style = MaterialTheme.typography.titleLarge,
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             softWrap = false,
                                             modifier = Modifier.width(8.dp),
@@ -612,7 +612,7 @@ fun HomeScreen(
                                         Text(
                                             text = minutes,
                                             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             softWrap = false,
                                             textAlign = TextAlign.Center
@@ -621,7 +621,7 @@ fun HomeScreen(
                                         Text(
                                             text = hours,
                                             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             softWrap = false,
                                             textAlign = TextAlign.Center
@@ -629,7 +629,7 @@ fun HomeScreen(
                                         Text(
                                             text = ":",
                                             style = MaterialTheme.typography.titleLarge,
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             softWrap = false,
                                             modifier = Modifier.width(8.dp),
@@ -638,7 +638,7 @@ fun HomeScreen(
                                         Text(
                                             text = minutes,
                                             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Black,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             softWrap = false,
                                             textAlign = TextAlign.Center
@@ -661,7 +661,7 @@ fun HomeScreen(
                                     Text(
                                         text = formattedTime.digits,
                                         style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                        fontWeight = FontWeight.Black,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
                                         softWrap = false,
                                         textAlign = TextAlign.End
@@ -831,20 +831,12 @@ fun ExploreMoreSection(navController: androidx.navigation.NavController, isAr: B
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Widgets,
-                            contentDescription = if (isAr) "أيقونة أخرى" else UiStrings.of("Others icon"),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.Widgets,
+                        contentDescription = if (isAr) "أيقونة أخرى" else UiStrings.of("Others icon"),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
                         Text(

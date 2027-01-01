@@ -553,31 +553,19 @@ fun NamesOfAllahPane(
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
                 modifier = Modifier.fillMaxWidth().testTag("allah_names_intro")
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = if (isAr) "أيقونة" else UiStrings.of("Stars icon"),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = if (isAr) "إن لله تسعة وتسعين اسماً" else UiStrings.of("99 Names of Allah"),
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (isAr) "إن لله تسعة وتسعين اسماً" else UiStrings.of("99 Names of Allah"),
-                            fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = if (isAr) "من أحصاها دخل الجنة. اضغط على أي اسم لقراءة شرحه ودلالاته." 
-                                   else UiStrings.of("Whosoever memorizes and acts upon them will enter Paradise. Tap any name to read its meaning."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = if (isAr) "من أحصاها دخل الجنة. اضغط على أي اسم لقراءة شرحه ودلالاته."
+                               else UiStrings.of("Whosoever memorizes and acts upon them will enter Paradise. Tap any name to read its meaning."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

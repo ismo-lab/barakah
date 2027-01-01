@@ -678,7 +678,7 @@ private fun QiblahAlignedBanner(
             modifier = modifier
         ) {
             Text(
-                text = if (isAr) "🕌 تم محاذاة القبلة بدقة!" else UiStrings.of("🕌 PERFECTLY ALIGNED!"),
+                text = if (isAr) "تم محاذاة القبلة بدقة!" else UiStrings.of("PERFECTLY ALIGNED!"),
                 style = textStyle,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
