@@ -1463,7 +1463,8 @@ private fun MushafPager(
 
 /**
  * Fits the page text to the exact box left after the page header (and bismillah), using the
- * largest size that still fits both width and height, so nothing is clipped or scrolls.
+ * largest size that still fits both width and height. If even the readable minimum cannot fit,
+ * the text area scrolls vertically instead of clipping.
  */
 @Composable
 private fun AutoFitMushafPageText(
@@ -1558,8 +1559,13 @@ private fun AutoFitMushafPageText(
             mutableStateOf(fit(maxWidthPx, maxHeightPx, maxFontSize))
         }
         // Freeform window drags resize every frame. Wait until the drag pauses before re-measuring
-        // all visible pages, so the page text does not reflow under the user's finger.
-        LaunchedEffect(maxWidthPx, maxHeightPx, maxFontSize) {
+        // all visible pages, so the page text does not reflow under the user's finger. Content keys
+        // must restart this too, or an old coroutine could overwrite a newly selected translation.
+        LaunchedEffect(
+            verses, isAr, useWesternNumbersInArabic, isTranslation, translationRtl,
+            quranFontFamily, quranLineHeight, markerColor, density,
+            maxWidthPx, maxHeightPx, maxFontSize
+        ) {
             delay(160)
             pageFit = fit(maxWidthPx, maxHeightPx, maxFontSize)
         }
