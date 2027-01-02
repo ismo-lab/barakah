@@ -92,7 +92,7 @@ fun WelcomeScreen(viewModel: BarakahViewModel) {
             Text(
                 text = if (isAr) "مرحباً بك في بركة" else UiStrings.of("Welcome to Barakah"),
                 style = if (isShortScreen) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             if (!isShortScreen) {

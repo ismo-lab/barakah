@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -29,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -57,8 +55,7 @@ data class IslamicOccasion(
     val descEn: String,
     val descAr: String,
     val hMonth: Int,
-    val hDay: Int,
-    val iconEn: String = "🌟"
+    val hDay: Int
 )
 
 fun getMiladiDateString(item: IslamicOccasion, isAr: Boolean, adjustmentDays: Int = 0): String {
@@ -553,31 +550,19 @@ fun NamesOfAllahPane(
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
                 modifier = Modifier.fillMaxWidth().testTag("allah_names_intro")
             ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AutoAwesome,
-                        contentDescription = if (isAr) "أيقونة" else UiStrings.of("Stars icon"),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Text(
+                        text = if (isAr) "إن لله تسعة وتسعين اسماً" else UiStrings.of("99 Names of Allah"),
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (isAr) "إن لله تسعة وتسعين اسماً" else UiStrings.of("99 Names of Allah"),
-                            fontWeight = FontWeight.ExtraBold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = if (isAr) "من أحصاها دخل الجنة. اضغط على أي اسم لقراءة شرحه ودلالاته." 
-                                   else UiStrings.of("Whosoever memorizes and acts upon them will enter Paradise. Tap any name to read its meaning."),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text(
+                        text = if (isAr) "من أحصاها دخل الجنة. اضغط على أي اسم لقراءة شرحه ودلالاته."
+                               else UiStrings.of("Whosoever memorizes and acts upon them will enter Paradise. Tap any name to read its meaning."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -756,18 +741,12 @@ fun CalendarAndOccasionsPane(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = item.iconEn,
-                            fontSize = 20.sp
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
+                    )
                     
                     Spacer(modifier = Modifier.width(16.dp))
 

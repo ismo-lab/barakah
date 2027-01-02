@@ -1,0 +1,3 @@
+What's new in Barakah 1.2.4:
+- Quran page view stays readable when resizing freeform windows, with a minimum text size and vertical scroll fallback for very short windows.
+- Polished UI: smoother language pickers, cleaner headers, and emoji decorations replaced with standard icons.
