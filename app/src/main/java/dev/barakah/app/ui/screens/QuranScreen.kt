@@ -1267,8 +1267,9 @@ private fun pageDivisionText(
 
 /**
  * Horizontal, right-to-left paged Madani mushaf view for one surah.
- * Each page maximizes its font size to fill the available page box without clipping or scrolling,
- * ignoring the verse-view font-size sliders so a whole page always stays on one screen.
+ * Each page maximizes its font size to fill the available page box without clipping, ignoring
+ * the verse-view font-size sliders so a whole page stays on one screen; only when even the minimum
+ * readable size cannot fit a very short window does the text area scroll vertically.
  */
 @Composable
 private fun MushafPager(
@@ -1545,7 +1546,8 @@ private fun AutoFitMushafPageText(
             if (fits(high)) return MushafPageFit(high, false)
             var low = minFontSize
             var upper = high
-            repeat(16) {
+            // 8 steps over the 40sp cap resolve to ~0.2sp, well below what a screen can show.
+            repeat(8) {
                 val mid = (low + upper) / 2f
                 if (fits(mid)) low = mid else upper = mid
             }
@@ -1558,6 +1560,13 @@ private fun AutoFitMushafPageText(
         ) {
             mutableStateOf(fit(maxWidthPx, maxHeightPx, maxFontSize))
         }
+        val fitKey = Triple(maxWidthPx, maxHeightPx, maxFontSize)
+        var fittedFor by remember(
+            verses, isAr, useWesternNumbersInArabic, isTranslation, translationRtl,
+            quranFontFamily, quranLineHeight, markerColor, density
+        ) {
+            mutableStateOf(fitKey)
+        }
         // Freeform window drags resize every frame. Wait until the drag pauses before re-measuring
         // all visible pages, so the page text does not reflow under the user's finger. Content keys
         // must restart this too, or an old coroutine could overwrite a newly selected translation.
@@ -1566,8 +1575,10 @@ private fun AutoFitMushafPageText(
             quranFontFamily, quranLineHeight, markerColor, density,
             maxWidthPx, maxHeightPx, maxFontSize
         ) {
+            if (fitKey == fittedFor) return@LaunchedEffect
             delay(160)
             pageFit = fit(maxWidthPx, maxHeightPx, maxFontSize)
+            fittedFor = fitKey
         }
 
         val textColor = if (isTranslation) {
