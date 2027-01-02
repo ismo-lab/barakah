@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -68,6 +69,7 @@ import dev.barakah.app.ui.currentWindowWidth
 import dev.barakah.app.ui.theme.quranFontFamilyFor
 import dev.barakah.app.ui.theme.quranLineHeightFor
 import dev.barakah.app.util.localize
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
@@ -657,7 +659,9 @@ fun QuranScreen(
                             Text(
                                 text = if (isAr) surah.arabic else surah.name,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             if (!quranPageMode && visibleDivision != null) {
                                 Text(
@@ -1204,7 +1208,10 @@ private fun ReaderModeToggle(
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -1213,6 +1220,11 @@ private fun ReaderModeToggle(
 
 private const val MUSHAF_PAGE_TRANSLATION_LINE_HEIGHT = 1.25f
 private const val MUSHAF_PAGE_BISMILLAH_SP = 22f
+
+private data class MushafPageFit(
+    val fontSize: Float,
+    val scrollable: Boolean
+)
 
 // Phone cap high enough for sparse opening pages (e.g. Baqarah page 2) to fill; larger screens
 // grow at most 25% so tablets stay readable without ballooning; small screens auto-fit below it.
@@ -1347,20 +1359,30 @@ private fun MushafPager(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = if (isAr) surah.arabic else surah.name,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Row(
+                                modifier = Modifier.weight(2f),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
                                     text = if (divisionLabel != null) "$divisionLabel · $pageLabel" else pageLabel,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (fullscreen) {
                                     IconButton(
@@ -1501,47 +1523,77 @@ private fun AutoFitMushafPageText(
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
         val maxWidthPx = constraints.maxWidth
         val maxHeightPx = constraints.maxHeight
-        val fittedSize = remember(
-            verses, isAr, useWesternNumbersInArabic, isTranslation, translationRtl,
-            quranFontFamily, quranLineHeight, markerColor, maxFontSize,
-            maxWidthPx, maxHeightPx, density
-        ) {
-            if (maxWidthPx <= 0 || maxHeightPx <= 0) {
-                if (isTranslation) 16f else 24f
-            } else {
-                fun fits(candidate: Float): Boolean {
-                    val layout = textMeasurer.measure(
-                        text = buildText(candidate),
-                        style = styleFor(candidate),
-                        layoutDirection = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                        density = density,
-                        constraints = Constraints(maxWidth = maxWidthPx)
-                    )
-                    return layout.size.width <= maxWidthPx && layout.size.height <= maxHeightPx - 2
-                }
-                var low = 5f
-                var high = maxFontSize
-                if (fits(low)) {
-                    repeat(16) {
-                        val mid = (low + high) / 2f
-                        if (fits(mid)) low = mid else high = mid
-                    }
-                }
-                low
+        val minFontSize = if (isTranslation) 11f else 14f
+
+        fun fit(widthPx: Int, heightPx: Int, cap: Float): MushafPageFit {
+            if (widthPx <= 0 || heightPx <= 0) {
+                return MushafPageFit(if (isTranslation) 16f else 24f, false)
             }
+            fun fits(candidate: Float): Boolean {
+                val layout = textMeasurer.measure(
+                    text = buildText(candidate),
+                    style = styleFor(candidate),
+                    layoutDirection = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                    density = density,
+                    constraints = Constraints(maxWidth = widthPx)
+                )
+                return layout.size.width <= widthPx && layout.size.height <= heightPx - 2
+            }
+            if (!fits(minFontSize)) return MushafPageFit(minFontSize, true)
+            val high = cap.coerceAtLeast(minFontSize)
+            if (fits(high)) return MushafPageFit(high, false)
+            var low = minFontSize
+            var upper = high
+            repeat(16) {
+                val mid = (low + upper) / 2f
+                if (fits(mid)) low = mid else upper = mid
+            }
+            return MushafPageFit(low, false)
         }
-        Text(
-            text = buildText(fittedSize),
-            style = styleFor(fittedSize),
-            color = if (isTranslation) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.onBackground
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(testTag)
-        )
+
+        var pageFit by remember(
+            verses, isAr, useWesternNumbersInArabic, isTranslation, translationRtl,
+            quranFontFamily, quranLineHeight, markerColor, density
+        ) {
+            mutableStateOf(fit(maxWidthPx, maxHeightPx, maxFontSize))
+        }
+        // Freeform window drags resize every frame. Wait until the drag pauses before re-measuring
+        // all visible pages, so the page text does not reflow under the user's finger.
+        LaunchedEffect(maxWidthPx, maxHeightPx, maxFontSize) {
+            delay(160)
+            pageFit = fit(maxWidthPx, maxHeightPx, maxFontSize)
+        }
+
+        val textColor = if (isTranslation) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onBackground
+        }
+        if (pageFit.scrollable) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = buildText(pageFit.fontSize),
+                    style = styleFor(pageFit.fontSize),
+                    color = textColor,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(testTag)
+                )
+            }
+        } else {
+            Text(
+                text = buildText(pageFit.fontSize),
+                style = styleFor(pageFit.fontSize),
+                color = textColor,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(testTag)
+            )
+        }
     }
 }
 
